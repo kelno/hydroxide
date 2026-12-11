@@ -8,6 +8,18 @@ import (
 	"github.com/emersion/go-message/mail"
 )
 
+func TestIsAPIID(t *testing.T) {
+	id := "pXyCZr9yG2lE7n0HZbqWo_qkN6gKsg1LaG2B2eN8tQ-3vJ0W6YzlEoe9RkQ8w1vA=="
+	if !isAPIID(id) {
+		t.Errorf("isAPIID(%q) = false, want true", id)
+	}
+	for _, s := range []string{"../../x?y", "short", "abcdefghijklmn/op"} {
+		if isAPIID(s) {
+			t.Errorf("isAPIID(%q) = true, want false", s)
+		}
+	}
+}
+
 func TestReplyToIDs(t *testing.T) {
 	// A folded References, as a client sends it.
 	raw := "From: owner@example.com\r\n" +

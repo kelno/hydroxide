@@ -491,9 +491,11 @@ func createMessage(c *protonmail.Client, u *protonmail.User, privateKeys openpgp
 	parentID := c.FindParent(mr.Header, "draft")
 	draft := msg
 	msg, err = c.CreateDraftMessage(draft, parentID)
-	if err != nil && parentID != "" {
+	var apiErr *protonmail.APIError
+	if err != nil && parentID != "" && errors.As(err, &apiErr) {
 		// Before drafts had parents, none was refused for one: save it as
-		// before rather than lose it, losing only its thread.
+		// before rather than lose it, losing only its thread. Only on Proton's
+		// own refusal: after a network error the draft may exist already.
 		log.Printf("draft: Proton refused it as a reply to message %s (%v), so it is saved without its parent", parentID, err)
 		msg, err = c.CreateDraftMessage(draft, "")
 	}

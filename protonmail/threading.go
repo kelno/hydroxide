@@ -44,6 +44,21 @@ func ReplyToIDs(h mail.Header) []string {
 	return ids
 }
 
+// isAPIID reports whether s looks like a Proton API ID (URL-safe base64), so
+// that a Message-ID taken from a received header can't choose the path of a
+// request.
+func isAPIID(s string) bool {
+	if len(s) < 16 {
+		return false
+	}
+	for _, r := range s {
+		if !(r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '_' || r == '=') {
+			return false
+		}
+	}
+	return true
+}
+
 // FindParent returns the API ID of the message a reply answers, or "" for a
 // message that isn't a reply or whose parent Proton doesn't have. Proton
 // builds a sent message's In-Reply-To and References from its draft's parent:
@@ -69,7 +84,7 @@ func (c *Client) FindParent(h mail.Header, what string) string {
 		// A message without a Message-ID of its own is served as
 		// <apiID@protonmail.com> (imap's messageID), so a reply to it names
 		// that, which no ExternalID matches.
-		if apiID, ok := strings.CutSuffix(id, "@protonmail.com"); ok && apiID != "" {
+		if apiID, ok := strings.CutSuffix(id, "@protonmail.com"); ok && isAPIID(apiID) {
 			if msg, err := c.GetMessage(apiID); err == nil && msg != nil && msg.ID == apiID {
 				log.Printf("%s: a reply to <%s> (message %s)", what, id, apiID)
 				return apiID

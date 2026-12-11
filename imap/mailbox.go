@@ -429,7 +429,14 @@ func (mbox *mailbox) matchMessage(seqNum, uid uint32, msg *protonmail.Message, c
 
 	var h message.Header
 	if len(c.Header) > 0 {
-		h = messageHeader(msg, mbox.threading(msg.ID))
+		// Read the threading record only for a search on it: this runs inside
+		// SearchMessages' read transaction, and every nested one is a risk
+		// (bbolt can deadlock a writer remapping the file between them).
+		var threading *database.Threading
+		if len(c.Header.Values("In-Reply-To")) > 0 || len(c.Header.Values("References")) > 0 {
+			threading = mbox.threading(msg.ID)
+		}
+		h = messageHeader(msg, threading)
 	}
 	for key, wantValues := range c.Header {
 		fields := h.FieldsByKey(key)
