@@ -66,6 +66,15 @@ func (c *Client) FindParent(h mail.Header, what string) string {
 			log.Printf("%s: a reply to <%s> (message %s)", what, id, msgs[0].ID)
 			return msgs[0].ID
 		}
+		// A message without a Message-ID of its own is served as
+		// <apiID@protonmail.com> (imap's messageID), so a reply to it names
+		// that, which no ExternalID matches.
+		if apiID, ok := strings.CutSuffix(id, "@protonmail.com"); ok && apiID != "" {
+			if msg, err := c.GetMessage(apiID); err == nil && msg != nil && msg.ID == apiID {
+				log.Printf("%s: a reply to <%s> (message %s)", what, id, apiID)
+				return apiID
+			}
+		}
 	}
 
 	log.Printf("%s: cannot find the message this one replies to (%s), so Proton won't give it In-Reply-To and References", what, strings.Join(ids, ", "))
