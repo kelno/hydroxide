@@ -1,6 +1,6 @@
 # hydroxide (kelno's fork)
 
-This fork is AI-managed by its owner, kelno, under kelno's own rules, which don't apply to anyone else's agents.
+This repository is AI-managed. These rules are for its owner kelno's own agents only; they don't apply to anyone else's agents.
 
 Upstream is https://codeberg.org/emersion/hydroxide (remote `upstream`); the GitHub repo this fork was created from is archived.
 
