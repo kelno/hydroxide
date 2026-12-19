@@ -108,6 +108,11 @@ func newUser(be *backend, username string, c *protonmail.Client, privateKeys ope
 	uu.db = db
 
 	if err := uu.initMailboxes(); err != nil {
+		// The database stays locked while open, and the user is not kept,
+		// so without this every later login of this user waits for it.
+		if closeErr := db.Close(); closeErr != nil {
+			log.Printf("cannot close the database of user %q: %v", u.Name, closeErr)
+		}
 		return nil, err
 	}
 

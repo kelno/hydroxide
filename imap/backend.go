@@ -2,6 +2,7 @@ package imap
 
 import (
 	"errors"
+	"log"
 	"sync"
 
 	"github.com/emersion/go-imap"
@@ -26,10 +27,16 @@ type backend struct {
 func (be *backend) Login(info *imap.ConnInfo, username, password string) (imapbackend.User, error) {
 	c, privateKeys, _, err := be.sessions.Auth(username, password)
 	if err != nil {
+		log.Printf("IMAP login of %q failed: %v", username, err)
 		return nil, err
 	}
 
-	return getUser(be, username, c, privateKeys)
+	u, err := getUser(be, username, c, privateKeys)
+	if err != nil {
+		log.Printf("IMAP login of %q failed: %v", username, err)
+		return nil, err
+	}
+	return u, nil
 }
 
 func (be *backend) Updates() <-chan imapbackend.Update {

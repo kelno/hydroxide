@@ -3,6 +3,7 @@ package database
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
 	bolt "go.etcd.io/bbolt"
@@ -12,6 +13,10 @@ import (
 )
 
 var ErrNotFound = errors.New("message not found in local database")
+
+// openTimeout is how long Open waits for the database file's lock; a
+// variable so tests can shorten it.
+var openTimeout = 10 * time.Second
 
 var (
 	mailboxesBucket   = []byte("mailboxes")
@@ -323,9 +328,12 @@ func Open(filename string) (*User, error) {
 		return nil, err
 	}
 
-	db, err := bolt.Open(p, 0700, nil)
+	// Another holder of the file's lock would otherwise make Open wait
+	// forever, and the IMAP backend opens it during a login that every
+	// other login waits for.
+	db, err := bolt.Open(p, 0700, &bolt.Options{Timeout: openTimeout})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot open database %s: %w", filename, err)
 	}
 
 	return &User{db}, nil
